@@ -268,6 +268,26 @@ public sealed class GeracaoRelatorioBackground
             await _logs.RegistrarEtapaAsync("Concluir geracao", $"Relatorio {relatorio.Id} concluido em {inicio.Elapsed.TotalSeconds:F1}s.", id.ToString());
             _logger.LogInformation("Geracao IA concluida: {JobId}, {RelatorioId}; Duracao: {Segundos}s", id, relatorio.Id, inicio.Elapsed.TotalSeconds);
         }
+        catch (ConfiguracaoEmailRelatorioException ex)
+        {
+            lock (_sync)
+            {
+                _erro = ex.Message;
+                _estado = "erro";
+            }
+            await _logs.RegistrarAsync("Assistente IA", "Configurar remetente", ex, id.ToString());
+        }
+        catch (FalhaEnvioRelatorioIaException ex)
+        {
+            _logger.LogError(ex, "Relatorio IA salvo, mas notificacoes falharam: {JobId}", id);
+            lock (_sync)
+            {
+                _relatorioId = ex.RelatorioId;
+                _erro = ex.Message;
+                _estado = "erro";
+            }
+            await _logs.RegistrarAsync("Assistente IA", "Enviar relatorio", ex, id.ToString());
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Geracao IA falhou: {JobId} apos {Segundos}s", id, inicio.Elapsed.TotalSeconds);

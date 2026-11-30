@@ -66,6 +66,7 @@ export function AssistenteIaView({
   const [selecionadoId, setSelecionadoId] =
     useState<string | null>(null)
   const [reenviando, setReenviando] = useState(false)
+  const [falhaReenvio, setFalhaReenvio] = useState(false)
   const [mensagemReenvio, setMensagemReenvio] = useState<string | null>(null)
   const [carregando, setCarregando] =
     useState(true)
@@ -76,10 +77,14 @@ export function AssistenteIaView({
     if (!window.confirm('Reenviar por e-mail o relatório salvo para administradores e investidores vinculados?')) return
     setReenviando(true)
     setMensagemReenvio(null)
+    setFalhaReenvio(false)
     try {
       const resultado = await reenviarRelatorioIa(id)
-      setMensagemReenvio(`Reenvio concluído: ${resultado.enviados} enviados, ${resultado.falhas} falhas e ${resultado.semRelatorio} sem relatório individual salvo.`)
+      setFalhaReenvio(resultado.falhas > 0 || resultado.semRelatorio > 0 || resultado.enviados === 0)
+      const resumo = `Reenvio: ${resultado.enviados} aceito(s) pelo provedor, ${resultado.falhas} falha(s) e ${resultado.semRelatorio} sem relatório individual disponível.`
+      setMensagemReenvio([resumo, ...(resultado.erros ?? [])].join(' '))
     } catch (error) {
+      setFalhaReenvio(true)
       setMensagemReenvio(error instanceof Error ? error.message : 'Falha ao reenviar relatório.')
     } finally {
       setReenviando(false)
@@ -266,7 +271,7 @@ export function AssistenteIaView({
               </div>
             </div>
 
-            {mensagemReenvio ? <p role="status">{mensagemReenvio}</p> : null}
+            {mensagemReenvio ? <p role={falhaReenvio ? "alert" : "status"} className={falhaReenvio ? "assistant-error" : undefined}>{mensagemReenvio}</p> : null}
             <div className="assistant-content">
               <RelatorioFormatado conteudo={selecionado.conteudo} />
             </div>

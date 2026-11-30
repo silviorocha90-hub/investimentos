@@ -34,7 +34,7 @@ public sealed class AssistenteIaService
         _logger = logger;
     }
 
-    public async Task<(int Enviados, int Falhas, int SemRelatorio)> ReenviarRelatorioAsync(
+    public async Task<ResultadoReenvioRelatorioIa> ReenviarRelatorioAsync(
         Guid relatorioId, CancellationToken cancellationToken)
     {
         var relatorio = await _context.RelatoriosDiariosIa.AsNoTracking()
@@ -72,6 +72,7 @@ public sealed class AssistenteIaService
             }
         }
         int enviados = 0, falhas = 0, semRelatorio = 0;
+        var erros = new List<string>();
         foreach (var usuario in usuarios)
         {
             RelatorioDiarioIa? envio = null;
@@ -96,10 +97,11 @@ public sealed class AssistenteIaService
             catch (Exception ex)
             {
                 falhas++;
+                erros.Add($"{usuario.Nome}: {ex.Message}");
                 _logger.LogError(ex, "Falha no reenvio IA para usuario {UsuarioId}", usuario.Id);
             }
         }
-        return (enviados, falhas, semRelatorio);
+        return new ResultadoReenvioRelatorioIa(enviados, falhas, semRelatorio, erros);
     }
 
     public async Task<IReadOnlyList<RelatorioDiarioIa>> ListarAsync(
@@ -302,6 +304,7 @@ public sealed class AssistenteIaService
         CancellationToken cancellationToken,
         Func<string, string, Task>? registrarEtapa = null)
     {
+        _ = RemetenteRelatorioIa.Obter(_configuration);
         var cronometro = System.Diagnostics.Stopwatch.StartNew();
         async Task Registrar(string etapa, string mensagem)
         {
@@ -319,13 +322,25 @@ public sealed class AssistenteIaService
         await Registrar("Relatorio gerado", "Analise IA gerada e persistida.");
         await Registrar("Envio email", "Iniciando envio dos relatorios.");
 
+        return await EnviarRelatorioManualAsync(relatorioAdmin, cancellationToken, Registrar);
+    }
+
+    // Usa o relatório já persistido; não chama OpenAI nem altera a agenda semanal.
+    public async Task<RelatorioDiarioIa> EnviarRelatorioManualAsync(
+        RelatorioDiarioIa relatorioAdmin,
+        CancellationToken cancellationToken,
+        Func<string, string, Task>? registrarEtapa = null)
+    {
+        var dataLocal = relatorioAdmin.DataReferencia;
+        Task Registrar(string etapa, string mensagem) =>
+            registrarEtapa?.Invoke(etapa, mensagem) ?? Task.CompletedTask;
         var administradores = await _context.Usuarios
             .Where(x => x.Perfil == PerfilUsuario.Admin &&
                         x.Status == StatusUsuario.Ativo &&
                         x.ReceberRelatorioIa)
             .ToListAsync(cancellationToken);
 
-        var enviosComErro = 0;
+        var falhasEnvio = new List<string>();
         async Task EnviarComTratamentoAsync(RelatorioDiarioIa relatorio, Usuario destinatario)
         {
             try
@@ -338,7 +353,7 @@ public sealed class AssistenteIaService
             }
             catch (Exception ex)
             {
-                enviosComErro++;
+                falhasEnvio.Add($"{destinatario.Nome}: {ex.Message}");
                 _logger.LogError(ex, "Relatorio IA salvo, mas envio falhou para usuario {UsuarioId}.", destinatario.Id);
                 await Registrar("Falha envio email", $"Falha para usuario {destinatario.Id}: {ex.Message}");
             }
@@ -379,7 +394,9 @@ public sealed class AssistenteIaService
             await EnviarComTratamentoAsync(envio, usuario);
         }
 
-        await Registrar("Envio concluido", $"Envio manual finalizado com {enviosComErro} falha(s); relatorio salvo.");
+        await Registrar("Envio concluido", $"Envio manual finalizado com {falhasEnvio.Count} falha(s); relatorio salvo.");
+        if (falhasEnvio.Count > 0)
+            throw new FalhaEnvioRelatorioIaException(relatorioAdmin.Id, falhasEnvio);
         return relatorioAdmin;
     }
 
@@ -1158,15 +1175,11 @@ Quando não houver novidade relevante, diga explicitamente.
         CancellationToken cancellationToken)
     {
         var apiKey = _configuration["RESEND_API_KEY"];
-        var remetente = _configuration["EMAIL_FROM"];
+        var remetente = RemetenteRelatorioIa.Obter(_configuration);
 
         if (string.IsNullOrWhiteSpace(apiKey))
             throw new InvalidOperationException(
                 "RESEND_API_KEY não configurada.");
-
-        if (string.IsNullOrWhiteSpace(remetente))
-            throw new InvalidOperationException(
-                "EMAIL_FROM não configurado.");
 
         var primeiroNome = nome.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Investidor";
         var assunto = relatorio.Escopo == "TODOS"

@@ -166,3 +166,21 @@ A mudança de código não exclui nem desativa recursos Azure.
 
 Referências: Microsoft Learn, Export a Database to a BACPAC File; Import/Export
 Data from SQL Server and Azure SQL Database; Safe storage of app secrets in development.
+
+
+## Reenvio de relatórios e remetente verificado
+
+Os perfis locais `localhost-integrado`, `https` e `http` definem
+`EMAIL_FROM=Aportiva <relatorios@email.aportiva.com.br>`. É o domínio de envio
+verificado no Resend. Essa variável de processo prevalece sobre um User Secret
+antigo com `onboarding@resend.dev`; nenhuma chave secreta é incluída no código.
+O remetente de testes não pode ser usado para enviar aos investidores.
+
+Após atualizar a develop, pare a API antiga (inclusive depuração no Visual Studio)
+e inicie a versão nova pelo script iniciar-local.cmd ou pelo perfil https do
+Visual Studio. Use Assistente IA > relatório salvo > Reenviar e-mails. Isso não
+chama a OpenAI nem exige gerar outra análise. Falhas de notificação na geração
+passam a aparecer como erro, com o relatório preservado e o botão Ver análise.
+O reenvio apresenta os nomes e motivos das falhas e conta mensagens aceitas pelo
+provedor, o que não confirma a entrega na caixa postal. Verifique a entrega no
+Resend pelo destinatário. Esta alteração não reenvia mensagens automaticamente.
