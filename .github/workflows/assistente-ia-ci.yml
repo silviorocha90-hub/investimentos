@@ -47,6 +47,10 @@ jobs:
         working-directory: frontend/investimentos-web
         run: npm run test:dashboard-earnings
 
+      - name: Report email feedback tests
+        working-directory: frontend/investimentos-web
+        run: npm run test:report-email
+
       - name: Application tests
         run: dotnet test Investimentos.Application.Tests/Investimentos.Application.Tests.csproj
 

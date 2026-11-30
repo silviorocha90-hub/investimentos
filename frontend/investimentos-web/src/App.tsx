@@ -1104,7 +1104,7 @@ function App() {
           <strong>Assistente IA — Aportiva</strong>
           <p>{popupIa}</p>
           <button type="button" onClick={() => setPopupIa(null)}>Fechar</button>
-          {geracaoIa?.estado === 'concluido' ? (
+          {geracaoIa?.relatorioId ? (
             <button type="button" onClick={() => {
               setTelaAtual('assistente-ia')
               setPopupIa(null)

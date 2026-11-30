@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:table-sorting": "node --test scripts/table-sorting.test.cjs",
     "test:operation-investor": "node --test scripts/operation-investor.test.cjs",
-    "test:dashboard-earnings": "node --test scripts/dashboard-earnings.test.cjs"
+    "test:dashboard-earnings": "node --test scripts/dashboard-earnings.test.cjs",
+    "test:report-email": "node --test scripts/report-email.test.cjs"
   },
   "dependencies": {
     "react": "^19.2.8",

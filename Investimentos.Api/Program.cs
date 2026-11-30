@@ -302,7 +302,7 @@ app.MapPost(
         {
             var resultado = await service.ReenviarRelatorioAsync(id, cancellationToken);
             return Results.Ok(new { enviados = resultado.Enviados,
-                falhas = resultado.Falhas, semRelatorio = resultado.SemRelatorio });
+                falhas = resultado.Falhas, semRelatorio = resultado.SemRelatorio, erros = resultado.Erros });
         }
         catch (KeyNotFoundException) { return Results.NotFound(); }
     })

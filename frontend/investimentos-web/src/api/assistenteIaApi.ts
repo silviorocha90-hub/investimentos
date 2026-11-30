@@ -76,7 +76,7 @@ export async function gerarRelatorioIa(): Promise<StatusGeracaoIa> {
   return response.json()
 }
 
-export async function reenviarRelatorioIa(id: string): Promise<{ enviados: number; falhas: number; semRelatorio: number }> {
+export async function reenviarRelatorioIa(id: string): Promise<{ enviados: number; falhas: number; semRelatorio: number; erros?: string[] }> {
   const response = await fetch(`${API_URL}/api/assistente-ia/relatorios/${encodeURIComponent(id)}/reenviar`, {
     method: 'POST', credentials: 'include',
   })
