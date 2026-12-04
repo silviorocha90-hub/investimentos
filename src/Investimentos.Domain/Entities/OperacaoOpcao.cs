@@ -1,4 +1,4 @@
-﻿namespace Investimentos.Domain.Entities
+namespace Investimentos.Domain.Entities
 {
     public class OperacaoOpcao
     {
@@ -216,6 +216,13 @@
             Quantidade = quantidade;
             PremioUnitario = premioUnitario;
             Taxas = taxas;
+        }
+
+        public void AlterarInvestidor(Investidor investidor)
+        {
+            ArgumentNullException.ThrowIfNull(investidor);
+            Investidor = investidor;
+            InvestidorId = investidor.Id;
         }
 
         public void AtualizarResultadoInformado(

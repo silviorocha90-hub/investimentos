@@ -36,6 +36,7 @@ interface OpcaoModalNovoProps {
 
 interface OpcaoModalEditarProps {
   modo: 'editar'
+  investidores: ReadonlyArray<{ id: string; nome: string }>
   opcao: OperacaoOpcao
   salvando: boolean
   erro: string | null
@@ -440,6 +441,7 @@ function NovoOpcaoModal({
 }
 
 function EditarOpcaoModal({
+  investidores,
   opcao,
   salvando,
   erro,
@@ -452,6 +454,7 @@ function EditarOpcaoModal({
   ] =
     useState<OperacaoOpcao>({
       ...opcao,
+      investidorId: investidores.find(i => i.id.toLowerCase() === opcao.investidorId?.toLowerCase())?.id ?? '',
     })
 
   const [premioEntrada, setPremioEntrada] = useState(
@@ -479,6 +482,7 @@ function EditarOpcaoModal({
   useEffect(() => {
     setForm({
       ...opcao,
+      investidorId: investidores.find(i => i.id.toLowerCase() === opcao.investidorId?.toLowerCase())?.id ?? '',
     })
 
     setPremioEntrada(opcao.premioUnitario.toLocaleString('pt-BR', {
@@ -497,7 +501,7 @@ function EditarOpcaoModal({
             },
           ),
     )
-  }, [opcao])
+  }, [opcao, investidores])
 
   const executada =
     opcao.situacao === 'EXECUTADA'
@@ -506,6 +510,7 @@ function EditarOpcaoModal({
     opcao.situacao === 'ENCERRADA'
 
   const formularioValido =
+    investidores.some(i => i.id === form.investidorId) &&
     Number.isFinite(form.quantidade) && form.quantidade > 0 &&
     premioEntrada !== '' &&
     Number.isFinite(form.premioUnitario) && form.premioUnitario >= 0 &&
@@ -559,6 +564,19 @@ function EditarOpcaoModal({
         ) : null}
 
         <div className="options-form-grid">
+          <label>
+            <span>Investidor</span>
+            <select
+              value={form.investidorId ?? ''}
+              disabled={salvando}
+              onChange={(event) => setForm({ ...form, investidorId: event.target.value })}
+            >
+              <option value="" disabled>Selecione o investidor</option>
+              {investidores.map(investidor => (
+                <option key={investidor.id} value={investidor.id}>{investidor.nome}</option>
+              ))}
+            </select>
+          </label>
           <label>
             <span>Data inicial</span>
 

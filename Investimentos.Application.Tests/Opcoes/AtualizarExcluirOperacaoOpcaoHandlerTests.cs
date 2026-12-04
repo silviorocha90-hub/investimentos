@@ -174,6 +174,45 @@ public class AtualizarExcluirOperacaoOpcaoHandlerTests
     }
 
     [Fact]
+    public async Task Atualizar_Investidor_DeveManterOperacaoEValores()
+    {
+        var opcao = CriarOpcaoExecutada();
+        var id = opcao.Id;
+        var destino = new Investidor("Simone");
+        var repository = new FakeRepository(opcao) { InvestidorDestino = destino };
+        var handler = new AtualizarOperacaoOpcaoHandler(repository);
+
+        await handler.HandleAsync(CriarCommand(opcao, "EXECUTADA") with { InvestidorId = destino.Id }, CancellationToken.None);
+
+        Assert.Equal(id, opcao.Id);
+        Assert.Equal(destino.Id, opcao.InvestidorId);
+        Assert.Same(destino, opcao.Investidor);
+        Assert.Equal("EXECUTADA", opcao.Situacao);
+        Assert.Equal(500m, opcao.Quantidade);
+        Assert.Equal(1.41m, opcao.PremioUnitario);
+        Assert.Equal(5m, opcao.Taxas);
+        Assert.Equal(500m, opcao.ValorExecucao);
+        Assert.Equal(1, repository.Salvamentos);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Atualizar_InvestidorVazioOuInexistente_NaoDeveSalvar(bool vazio)
+    {
+        var opcao = CriarOpcaoExecutada();
+        var origem = opcao.InvestidorId;
+        var repository = new FakeRepository(opcao);
+        var handler = new AtualizarOperacaoOpcaoHandler(repository);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(
+            CriarCommand(opcao, "EXECUTADA") with { InvestidorId = vazio ? Guid.Empty : Guid.NewGuid() }, CancellationToken.None));
+
+        Assert.Equal(origem, opcao.InvestidorId);
+        Assert.Equal(0, repository.Salvamentos);
+    }
+
+    [Fact]
     public async Task Excluir_DeveRemoverESalvar()
     {
         var opcao = CriarOpcao();
@@ -248,6 +287,7 @@ public class AtualizarExcluirOperacaoOpcaoHandlerTests
     private sealed class FakeRepository : IOperacaoOpcaoCrudRepository
     {
         private readonly OperacaoOpcao? _opcao;
+        public Investidor? InvestidorDestino { get; set; }
         public int Salvamentos { get; private set; }
         public bool Excluida { get; private set; }
 
@@ -257,6 +297,9 @@ public class AtualizarExcluirOperacaoOpcaoHandlerTests
             Guid id,
             CancellationToken cancellationToken) =>
             Task.FromResult(_opcao?.Id == id ? _opcao : null);
+
+        public Task<Investidor?> ObterInvestidorPorIdAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(InvestidorDestino?.Id == id ? InvestidorDestino : null);
 
         public Task SalvarAlteracoesAsync(CancellationToken cancellationToken)
         {

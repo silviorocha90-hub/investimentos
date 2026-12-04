@@ -15,7 +15,8 @@ namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
         DateTime? DataFinalizacao,
         decimal? PrecoRecompraUnitario,
         decimal? ValorExecucao,
-        decimal? ResultadoInformado);
+        decimal? ResultadoInformado,
+        Guid? InvestidorId = null);
 
     public class AtualizarOperacaoOpcaoHandler
     {
@@ -62,7 +63,18 @@ namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
                     "Mantenha a situação atual da opção. Uma opção executada também pode ser alterada para ENCERRADA.");
             }
 
-            // Somente quantidade e prêmio são editáveis nos dados da operação.
+            Investimentos.Domain.Entities.Investidor? investidor = null;
+            if (command.InvestidorId.HasValue)
+            {
+                if (command.InvestidorId.Value == Guid.Empty)
+                    throw new ArgumentException("Selecione um investidor válido.");
+
+                investidor = await _repository.ObterInvestidorPorIdAsync(
+                    command.InvestidorId.Value, cancellationToken)
+                    ?? throw new ArgumentException("Investidor não encontrado.");
+            }
+
+            // Quantidade, prêmio e investidor são editáveis nos dados da operação.
             // Preserva inclusive as taxas históricas: o endpoint não as recebe.
             opcao.AtualizarDados(
                 opcao.DataOperacao,
@@ -82,6 +94,7 @@ namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
                     null);
             }
 
+            if (investidor is not null) opcao.AlterarInvestidor(investidor);
             opcao.AtualizarResultadoInformado(command.ResultadoInformado);
 
             await _repository.SalvarAlteracoesAsync(
