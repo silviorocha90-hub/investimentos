@@ -16,7 +16,9 @@ namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
         decimal? PrecoRecompraUnitario,
         decimal? ValorExecucao,
         decimal? ResultadoInformado,
-        Guid? InvestidorId = null);
+        Guid? InvestidorId = null,
+        string? TickerOpcao = null,
+        string? TipoOpcao = null);
 
     public class AtualizarOperacaoOpcaoHandler
     {
@@ -74,7 +76,33 @@ namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
                     ?? throw new ArgumentException("Investidor não encontrado.");
             }
 
-            // Quantidade, prêmio e investidor são editáveis nos dados da operação.
+            var tickerOpcao = (command.TickerOpcao ?? opcao.TickerOpcao).Trim().ToUpperInvariant();
+            var tipoOpcao = command.TipoOpcao ?? opcao.TipoOpcao;
+            Investimentos.Domain.Entities.Ativo? ativo = null;
+            if (tickerOpcao != opcao.TickerOpcao)
+            {
+                var raiz = ObterRaiz(tickerOpcao);
+                if (string.IsNullOrEmpty(raiz))
+                    throw new ArgumentException("Não foi possível identificar o ativo-base do ticker informado.");
+
+                if (raiz != ObterRaiz(opcao.TickerOpcao))
+                {
+                    var mapeado = raiz switch
+                    {
+                        "PETR" => "PETR4", "CPLE" => "CPLE3", "SAPR" => "SAPR11",
+                        "AXIA" => "AXIA3", "SANB" => "SANB4", "ALOS" => "ALOS3", _ => null,
+                    };
+                    var ativos = await _repository.ListarAtivosAsync(cancellationToken);
+                    var candidatos = ativos.Where(a => mapeado is not null
+                        ? a.Ticker.Codigo == mapeado
+                        : a.Ticker.Codigo.StartsWith(raiz, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (candidatos.Count != 1)
+                        throw new ArgumentException("O novo ticker deve identificar exatamente um ativo-base cadastrado. Confira o cadastro de ativos.");
+                    ativo = candidatos[0];
+                }
+            }
+
+            // Preserva os demais dados históricos da operação.
             // Preserva inclusive as taxas históricas: o endpoint não as recebe.
             opcao.AtualizarDados(
                 opcao.DataOperacao,
@@ -94,11 +122,17 @@ namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
                     null);
             }
 
+            opcao.AtualizarIdentificacao(tickerOpcao, tipoOpcao, ativo);
             if (investidor is not null) opcao.AlterarInvestidor(investidor);
             opcao.AtualizarResultadoInformado(command.ResultadoInformado);
 
             await _repository.SalvarAlteracoesAsync(
                 cancellationToken);
+        }
+        private static string ObterRaiz(string ticker)
+        {
+            var letras = new string(ticker.Trim().ToUpperInvariant().TakeWhile(char.IsLetter).ToArray());
+            return letras.Length > 1 ? letras[..^1] : string.Empty;
         }
     }
 }

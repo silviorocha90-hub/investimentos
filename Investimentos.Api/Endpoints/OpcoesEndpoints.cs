@@ -166,7 +166,7 @@ namespace Investimentos.Api.Endpoints
                             request.PrecoRecompraUnitario,
                             request.ValorExecucao,
                             request.ResultadoInformado,
-                            request.InvestidorId);
+                            request.InvestidorId, request.TickerOpcao, request.TipoOpcao);
 
                     await handler.HandleAsync(
                         command,
@@ -251,5 +251,7 @@ namespace Investimentos.Api.Endpoints
         decimal? PrecoRecompraUnitario,
         decimal? ValorExecucao,
         decimal? ResultadoInformado,
-        Guid? InvestidorId = null);
+        Guid? InvestidorId = null,
+        string? TickerOpcao = null,
+        string? TipoOpcao = null);
 }

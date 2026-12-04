@@ -213,6 +213,82 @@ public class AtualizarExcluirOperacaoOpcaoHandlerTests
     }
 
     [Fact]
+    public async Task Atualizar_TickerETipo_NormalizaEPreservaHistorico()
+    {
+        var opcao = CriarOpcaoExecutada();
+        var ativoId = opcao.AtivoId;
+        opcao.AtualizarCotacaoMercado(2.50m, new DateTime(2026, 12, 4));
+        var repository = new FakeRepository(opcao);
+        var handler = new AtualizarOperacaoOpcaoHandler(repository);
+        await handler.HandleAsync(CriarCommand(opcao, "EXECUTADA")
+            with { TickerOpcao = " valee780 ", TipoOpcao = "call" }, CancellationToken.None);
+
+        Assert.Equal("VALEE780", opcao.TickerOpcao);
+        Assert.Equal("CALL", opcao.TipoOpcao);
+        Assert.Equal(ativoId, opcao.AtivoId);
+        Assert.Equal("EXECUTADA", opcao.Situacao);
+        Assert.Equal(500m, opcao.Quantidade);
+        Assert.Equal(1.41m, opcao.PremioUnitario);
+        Assert.Equal(500m, opcao.ValorExecucao);
+        Assert.Null(opcao.PrecoMercadoAtual);
+        Assert.Null(opcao.DataAtualizacaoCotacao);
+        Assert.Equal(1, repository.Salvamentos);
+    }
+
+    [Fact]
+    public async Task Atualizar_TickerDeOutroAtivo_UsaMapeamentoOficial()
+    {
+        var opcao = CriarOpcaoExecutada();
+        var petr3 = CriarAtivo("PETR3");
+        var petr4 = CriarAtivo("PETR4");
+        var repository = new FakeRepository(opcao) { AtivosCadastrados = [petr3, petr4] };
+        var handler = new AtualizarOperacaoOpcaoHandler(repository);
+        await handler.HandleAsync(CriarCommand(opcao, "EXECUTADA")
+            with { TickerOpcao = "PETRE450", TipoOpcao = "CALL" }, CancellationToken.None);
+        Assert.Equal(petr4.Id, opcao.AtivoId);
+        Assert.Same(petr4, opcao.Ativo);
+        Assert.Equal(1, repository.Salvamentos);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task Atualizar_AtivoAusenteOuAmbiguo_NaoSalva(int quantidadeAtivos)
+    {
+        var opcao = CriarOpcaoExecutada();
+        var repository = new FakeRepository(opcao) {
+            AtivosCadastrados = quantidadeAtivos == 0 ? [] : [CriarAtivo("ITUB3"), CriarAtivo("ITUB4")]
+        };
+        var handler = new AtualizarOperacaoOpcaoHandler(repository);
+        await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(
+            CriarCommand(opcao, "EXECUTADA") with { TickerOpcao = "ITUBE450", TipoOpcao = "CALL" }, CancellationToken.None));
+        Assert.Equal("VALEX790", opcao.TickerOpcao);
+        Assert.Equal(0, repository.Salvamentos);
+    }
+
+    [Theory]
+    [InlineData("", "PUT")]
+    [InlineData("VALEX@790", "PUT")]
+    [InlineData("VALEX790", "OUTRO")]
+    public async Task Atualizar_IdentificacaoInvalida_NaoSalva(string ticker, string tipo)
+    {
+        var opcao = CriarOpcaoExecutada();
+        var repository = new FakeRepository(opcao);
+        var handler = new AtualizarOperacaoOpcaoHandler(repository);
+        await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(
+            CriarCommand(opcao, "EXECUTADA") with { TickerOpcao = ticker, TipoOpcao = tipo }, CancellationToken.None));
+        Assert.Equal("VALEX790", opcao.TickerOpcao);
+        Assert.Equal("PUT", opcao.TipoOpcao);
+        Assert.Equal(0, repository.Salvamentos);
+    }
+
+    private static Ativo CriarAtivo(string ticker)
+    {
+        var classe = new ClasseAtivo("RENDA_VARIAVEL", "Renda Variável");
+        return new Ativo(new Ticker(ticker), ticker, new TipoAtivo("ACAO", "Ação", classe));
+    }
+
+    [Fact]
     public async Task Excluir_DeveRemoverESalvar()
     {
         var opcao = CriarOpcao();
@@ -287,6 +363,9 @@ public class AtualizarExcluirOperacaoOpcaoHandlerTests
     private sealed class FakeRepository : IOperacaoOpcaoCrudRepository
     {
         private readonly OperacaoOpcao? _opcao;
+        public IReadOnlyList<Ativo> AtivosCadastrados { get; set; } = [];
+        public Task<IReadOnlyList<Ativo>> ListarAtivosAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(AtivosCadastrados);
         public Investidor? InvestidorDestino { get; set; }
         public int Salvamentos { get; private set; }
         public bool Excluida { get; private set; }

@@ -1163,7 +1163,7 @@ app.MapPut(
                 request.PrecoRecompraUnitario,
                 request.ValorExecucao,
                 request.ResultadoInformado,
-                request.InvestidorId);
+                request.InvestidorId, request.TickerOpcao, request.TipoOpcao);
 
         await handler.HandleAsync(
             command,
@@ -1917,7 +1917,9 @@ public record AtualizarOperacaoOpcaoRequest(
     decimal? PrecoRecompraUnitario,
     decimal? ValorExecucao,
     decimal? ResultadoInformado,
-    Guid? InvestidorId = null);
+    Guid? InvestidorId = null,
+    string? TickerOpcao = null,
+    string? TipoOpcao = null);
 
 public record AtualizarParametroRequest(
     string Codigo,

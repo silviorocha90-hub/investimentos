@@ -32,6 +32,9 @@ namespace Investimentos.Infrastructure.Persistence.Repositories
             CancellationToken cancellationToken) =>
             _context.Set<Investidor>().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+        public async Task<IReadOnlyList<Ativo>> ListarAtivosAsync(CancellationToken cancellationToken) =>
+            await _context.Set<Ativo>().ToListAsync(cancellationToken);
+
         public void Excluir(
             OperacaoOpcao operacaoOpcao)
         {
