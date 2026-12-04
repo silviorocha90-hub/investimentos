@@ -30,6 +30,7 @@ public class EditarInvestidorOpcaoTests
         if (situacao == "ENCERRADA") opcao.Encerrar(new DateTime(2026, 12, 4), 1m);
         if (situacao == "EXPIRADA") opcao.MarcarExpirada();
         opcao.AtualizarResultadoInformado(75m);
+        opcao.AtualizarCotacaoMercado(3m, new DateTime(2026, 12, 4));
 
         await using (var db = new InvestimentosDbContext(options))
         {
@@ -45,7 +46,7 @@ public class EditarInvestidorOpcaoTests
             situacao, dataFinalizacao = opcao.DataFinalizacao,
             precoRecompraUnitario = opcao.PrecoRecompraUnitario,
             valorExecucao = opcao.ValorExecucao, resultadoInformado = opcao.ResultadoInformado,
-            investidorId = destino.Id,
+            investidorId = destino.Id, tickerOpcao = "VALEE720", tipoOpcao = "CALL",
         });
         var request = JsonSerializer.Deserialize<AtualizarOperacaoOpcaoRequest>(json,
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
@@ -58,7 +59,7 @@ public class EditarInvestidorOpcaoTests
                 request.DataOperacao, request.Vencimento, request.Strike, request.Contratos,
                 request.Quantidade, request.PremioUnitario, 0m, request.Situacao,
                 request.DataFinalizacao, request.PrecoRecompraUnitario, request.ValorExecucao,
-                request.ResultadoInformado, request.InvestidorId), default);
+                request.ResultadoInformado, request.InvestidorId, request.TickerOpcao, request.TipoOpcao), default);
         }
 
         await using (var db = new InvestimentosDbContext(options))
@@ -75,6 +76,10 @@ public class EditarInvestidorOpcaoTests
             var dto = Assert.Single(await consulta.HandleAsync(destino.Id));
             Assert.Equal(opcao.Id, dto.Id);
             Assert.Equal(destino.Id, dto.InvestidorId);
+            Assert.Equal("VALEE720", dto.TickerOpcao);
+            Assert.Equal("CALL", dto.TipoOpcao);
+            Assert.Null(salva.PrecoMercadoAtual);
+            Assert.Null(salva.DataAtualizacaoCotacao);
             Assert.Equal(100m, dto.Quantidade);
             Assert.Equal(2m, dto.PremioUnitario);
         }

@@ -169,9 +169,36 @@ for (const filtro of ['Silvio', 'TOTAL']) {
       await modal.props.onSalvar({ ...modal.props.opcao, investidorId: 'destino' })
       assert.equal(payload.investidorId, 'destino')
       assert.equal(payload.quantidade, 10000)
+      assert.equal(payload.tickerOpcao, 'TENDP268')
+      assert.equal(payload.tipoOpcao, 'PUT')
       const lista = findComponent(render(), 'OpcoesTabela').props.opcoes
       assert.equal(lista.length, filtro === 'TOTAL' ? 1 : 0)
       if (lista.length) assert.equal(lista[0].investidorId, 'destino')
     } finally { global.fetch = previous }
   })
 }
+
+test('ticker e tipo vêm preenchidos e podem ser corrigidos juntos', async () => {
+  const app = setup()
+  let tree = app.render()
+  assert.equal(input(tree, 'Ticker').props.value, 'TENDP268')
+  assert.equal(input(tree, 'Ticker').props.disabled, false)
+  input(tree, 'Ticker').props.onChange({ target: { value: 'tende270' } })
+  tree = app.render()
+  const field = nodes(tree).find(n => n.type === 'label' && nodes(n).some(c => c.type === 'span' && c.props.children === 'Tipo'))
+  const select = nodes(field).find(n => n.type === 'select')
+  assert.equal(select.props.value, 'PUT')
+  select.props.onChange({ target: { value: 'CALL' } })
+  tree = app.render()
+  await salvar(tree).props.onClick()
+  assert.equal(app.salvo.tickerOpcao, 'TENDE270')
+  assert.equal(app.salvo.tipoOpcao, 'CALL')
+  assert.equal(app.salvo.investidorId, 'origem')
+  assert.equal(app.salvo.quantidade, 10000)
+})
+test('ticker vazio ou inválido e tipo desconhecido bloqueiam salvar', () => {
+  for (const tickerOpcao of ['', '   ', 'TEND@268', 'A'.repeat(31)]) {
+    assert.equal(salvar(setup({ tickerOpcao }).render()).props.disabled, true)
+  }
+  assert.equal(salvar(setup({ tipoOpcao: 'OUTRO' }).render()).props.disabled, true)
+})

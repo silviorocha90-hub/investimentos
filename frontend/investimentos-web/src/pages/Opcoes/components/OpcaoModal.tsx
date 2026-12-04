@@ -511,6 +511,8 @@ function EditarOpcaoModal({
 
   const formularioValido =
     investidores.some(i => i.id === form.investidorId) &&
+    /^[A-Z0-9]{1,30}$/.test(form.tickerOpcao.trim().toUpperCase()) &&
+    ['PUT', 'CALL'].includes(form.tipoOpcao) &&
     Number.isFinite(form.quantidade) && form.quantidade > 0 &&
     premioEntrada !== '' &&
     Number.isFinite(form.premioUnitario) && form.premioUnitario >= 0 &&
@@ -596,22 +598,24 @@ function EditarOpcaoModal({
             <span>Ticker</span>
 
             <input
-              value={
-                form.tickerOpcao
-              }
-              disabled
+              value={form.tickerOpcao}
+              maxLength={30}
+              disabled={salvando}
+              onChange={(event) => setForm({ ...form, tickerOpcao: event.target.value.toUpperCase() })}
             />
           </label>
 
           <label>
             <span>Tipo</span>
 
-            <input
-              value={
-                form.tipoOpcao
-              }
-              disabled
-            />
+            <select
+              value={form.tipoOpcao}
+              disabled={salvando}
+              onChange={(event) => setForm({ ...form, tipoOpcao: event.target.value })}
+            >
+              <option value="PUT">PUT</option>
+              <option value="CALL">CALL</option>
+            </select>
           </label>
 
           <label>

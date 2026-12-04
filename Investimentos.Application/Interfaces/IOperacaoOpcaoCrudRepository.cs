@@ -12,6 +12,8 @@ namespace Investimentos.Application.Interfaces
             Guid id,
             CancellationToken cancellationToken);
 
+        Task<IReadOnlyList<Ativo>> ListarAtivosAsync(CancellationToken cancellationToken);
+
         Task SalvarAlteracoesAsync(
             CancellationToken cancellationToken);
 

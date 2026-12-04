@@ -720,6 +720,8 @@ export function OpcoesView({
               body:
                 JSON.stringify({
                   investidorId: opcao.investidorId,
+                  tickerOpcao: opcao.tickerOpcao.trim().toUpperCase(),
+                  tipoOpcao: opcao.tipoOpcao,
                   dataOperacao:
                     opcao.dataOperacao.slice(
                       0,

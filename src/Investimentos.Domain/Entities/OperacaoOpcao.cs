@@ -218,6 +218,31 @@ namespace Investimentos.Domain.Entities
             Taxas = taxas;
         }
 
+        public void AtualizarIdentificacao(string tickerOpcao, string tipoOpcao, Ativo? ativo = null)
+        {
+            if (string.IsNullOrWhiteSpace(tickerOpcao) || tickerOpcao.Trim().Length > 30 ||
+                !tickerOpcao.Trim().All(c => char.IsAsciiLetterOrDigit(c)))
+                throw new ArgumentException("Informe um ticker de opção válido, com até 30 letras e números.");
+
+            var ticker = tickerOpcao.Trim().ToUpperInvariant();
+            var tipo = tipoOpcao?.Trim().ToUpperInvariant();
+            if (tipo is not ("PUT" or "CALL"))
+                throw new ArgumentException("O tipo da opção deve ser PUT ou CALL.");
+
+            if (TickerOpcao != ticker)
+            {
+                PrecoMercadoAtual = null;
+                DataAtualizacaoCotacao = null;
+            }
+            TickerOpcao = ticker;
+            TipoOpcao = tipo;
+            if (ativo is not null)
+            {
+                Ativo = ativo;
+                AtivoId = ativo.Id;
+            }
+        }
+
         public void AlterarInvestidor(Investidor investidor)
         {
             ArgumentNullException.ThrowIfNull(investidor);
