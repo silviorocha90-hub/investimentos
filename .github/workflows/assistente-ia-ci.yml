@@ -51,6 +51,10 @@ jobs:
         working-directory: frontend/investimentos-web
         run: npm run test:report-email
 
+      - name: Option editing tests
+        working-directory: frontend/investimentos-web
+        run: node --test scripts/option-editing.test.cjs
+
       - name: Application tests
         run: dotnet test Investimentos.Application.Tests/Investimentos.Application.Tests.csproj
 

@@ -454,6 +454,13 @@ function EditarOpcaoModal({
       ...opcao,
     })
 
+  const [premioEntrada, setPremioEntrada] = useState(
+    opcao.premioUnitario.toLocaleString('pt-BR', {
+      useGrouping: false,
+      maximumFractionDigits: 8,
+    }),
+  )
+
   const [
     resultadoInformadoEntrada,
     setResultadoInformadoEntrada,
@@ -473,6 +480,11 @@ function EditarOpcaoModal({
     setForm({
       ...opcao,
     })
+
+    setPremioEntrada(opcao.premioUnitario.toLocaleString('pt-BR', {
+      useGrouping: false,
+      maximumFractionDigits: 8,
+    }))
 
     setResultadoInformadoEntrada(
       opcao.resultadoInformado == null
@@ -494,9 +506,14 @@ function EditarOpcaoModal({
     opcao.situacao === 'ENCERRADA'
 
   const formularioValido =
-    form.dataFinalizacao != null &&
-    form.dataFinalizacao !== '' &&
-    form.precoRecompraUnitario != null
+    Number.isFinite(form.quantidade) && form.quantidade > 0 &&
+    premioEntrada !== '' &&
+    Number.isFinite(form.premioUnitario) && form.premioUnitario >= 0 &&
+    (form.situacao !== 'ENCERRADA' || (
+      Boolean(form.dataFinalizacao) &&
+      form.precoRecompraUnitario != null &&
+      form.precoRecompraUnitario >= 0
+    ))
 
   return (
     <Modal
@@ -597,10 +614,12 @@ function EditarOpcaoModal({
               type="number"
               min="1"
               step="1"
-              value={
-                form.quantidade
-              }
-              disabled
+              value={form.quantidade || ''}
+              disabled={salvando}
+              onChange={(event) => setForm({
+                ...form,
+                quantidade: Number(event.target.value),
+              })}
             />
           </label>
 
@@ -646,17 +665,18 @@ function EditarOpcaoModal({
             <div className="admin-money-input">
               <span>R$</span>
               <input
-                inputMode="numeric"
-                value={
-                  form.premioUnitario.toLocaleString(
-                    'pt-BR',
-                    {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    },
-                  )
-                }
-                disabled
+                inputMode="decimal"
+                value={premioEntrada}
+                disabled={salvando}
+                onChange={(event) => {
+                  const valor = event.target.value
+                  if (!/^\d*(?:[,.]\d{0,8})?$/.test(valor)) return
+                  setPremioEntrada(valor)
+                  setForm({
+                    ...form,
+                    premioUnitario: valor === '' ? 0 : Number(valor.replace(',', '.')),
+                  })
+                }}
               />
             </div>
           </label>
@@ -667,14 +687,14 @@ function EditarOpcaoModal({
             {executada ? (
               <select
                 value={form.situacao}
-                onChange={() =>
+                onChange={(event) =>
                   setForm({
                     ...form,
-                    situacao: 'ENCERRADA',
+                    situacao: event.target.value,
                   })
                 }
               >
-                <option value="EXECUTADA" disabled>
+                <option value="EXECUTADA">
                   EXECUTADA
                 </option>
                 <option value="ENCERRADA">
