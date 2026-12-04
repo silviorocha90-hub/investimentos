@@ -17,11 +17,17 @@ Dentro da pasta do repositório atualizado, execute uma vez:
 bash instalar-app-mac.command
 ```
 
-O instalador cria `~/Applications/Aportiva.app` e o revela no Finder. Arraste-o
+O instalador cria `~/Applications/Aportiva.app` com o logo da Aportiva e o revela no Finder. Arraste-o
 para o Dock. Ao abrir, autorize o controle do Terminal se o macOS solicitar.
 O caminho do repositório fica registrado no aplicativo: se mover a pasta,
-remova apenas Aportiva.app pelo Finder e execute o instalador novamente.
-Um aplicativo existente não é sobrescrito pelo instalador.
+execute o instalador novamente para atualizar o caminho. Aplicativos criados por
+este instalador recebem o ícone e o caminho atualizados sem apagar o aplicativo.
+Outro aplicativo de mesmo nome, sem o arquivo iniciador.txt, não é modificado.
+O ícone ICNS inclui resoluções de 16 a 1024 pixels, convertido do SVG original
+`frontend/investimentos-web/public/aportiva-logo.svg`. O instalador aplica uma
+assinatura local após atualizar os recursos. Não exige instalar ferramentas gráficas.
+Se o Dock ainda mostrar o ícone antigo, remova apenas o atalho do Dock e arraste
+Aportiva.app do Finder para o Dock novamente. O aplicativo e o banco permanecem.
 
 ## Usar
 
