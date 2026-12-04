@@ -1,4 +1,4 @@
-﻿using Investimentos.Application.Interfaces;
+using Investimentos.Application.Interfaces;
 using Investimentos.Domain.Entities;
 using Investimentos.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +26,11 @@ namespace Investimentos.Infrastructure.Persistence.Repositories
                     x => x.Id == id,
                     cancellationToken);
         }
+
+        public Task<Investidor?> ObterInvestidorPorIdAsync(
+            Guid id,
+            CancellationToken cancellationToken) =>
+            _context.Set<Investidor>().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         public void Excluir(
             OperacaoOpcao operacaoOpcao)

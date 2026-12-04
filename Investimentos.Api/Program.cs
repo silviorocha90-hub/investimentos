@@ -1162,7 +1162,8 @@ app.MapPut(
                 request.DataFinalizacao,
                 request.PrecoRecompraUnitario,
                 request.ValorExecucao,
-                request.ResultadoInformado);
+                request.ResultadoInformado,
+                request.InvestidorId);
 
         await handler.HandleAsync(
             command,
@@ -1915,7 +1916,8 @@ public record AtualizarOperacaoOpcaoRequest(
     DateTime? DataFinalizacao,
     decimal? PrecoRecompraUnitario,
     decimal? ValorExecucao,
-    decimal? ResultadoInformado);
+    decimal? ResultadoInformado,
+    Guid? InvestidorId = null);
 
 public record AtualizarParametroRequest(
     string Codigo,

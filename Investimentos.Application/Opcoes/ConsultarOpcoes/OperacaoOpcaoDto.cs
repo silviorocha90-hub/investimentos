@@ -1,4 +1,4 @@
-﻿namespace Investimentos.Application.Opcoes.ConsultarOpcoes
+namespace Investimentos.Application.Opcoes.ConsultarOpcoes
 {
     public record OperacaoOpcaoDto(
         Guid Id,
@@ -22,6 +22,8 @@
         decimal? ResultadoFinal,
         string Situacao)
     {
+        public Guid InvestidorId { get; init; }
+
         public decimal? ValorAcaoAtual { get; init; }
 
         public decimal? ResultadoBruto =>

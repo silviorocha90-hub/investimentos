@@ -39,6 +39,7 @@ export interface Provento {
 
 export interface OperacaoOpcao {
   id: string
+  investidorId?: string
   tickerAtivo: string
   tickerOpcao: string
   tipoOpcao: string

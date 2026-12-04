@@ -1,4 +1,4 @@
-﻿using Investimentos.Application.Interfaces;
+using Investimentos.Application.Interfaces;
 using Investimentos.Application.Opcoes.AtualizarOperacaoOpcao;
 using Investimentos.Application.Opcoes.CadastrarOperacaoOpcao;
 using Investimentos.Application.Opcoes.ConsultarOpcoes;
@@ -165,7 +165,8 @@ namespace Investimentos.Api.Endpoints
                             request.DataFinalizacao,
                             request.PrecoRecompraUnitario,
                             request.ValorExecucao,
-                            request.ResultadoInformado);
+                            request.ResultadoInformado,
+                            request.InvestidorId);
 
                     await handler.HandleAsync(
                         command,
@@ -249,5 +250,6 @@ namespace Investimentos.Api.Endpoints
         DateTime? DataFinalizacao,
         decimal? PrecoRecompraUnitario,
         decimal? ValorExecucao,
-        decimal? ResultadoInformado);
+        decimal? ResultadoInformado,
+        Guid? InvestidorId = null);
 }

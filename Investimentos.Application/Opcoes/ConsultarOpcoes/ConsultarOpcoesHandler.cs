@@ -1,4 +1,4 @@
-﻿using Investimentos.Application.Interfaces;
+using Investimentos.Application.Interfaces;
 
 namespace Investimentos.Application.Opcoes.ConsultarOpcoes
 {
@@ -97,6 +97,7 @@ namespace Investimentos.Application.Opcoes.ConsultarOpcoes
                             x.ResultadoFinal,
                             x.Situacao)
                         {
+                            InvestidorId = x.InvestidorId,
                             ValorAcaoAtual =
                                 valorAcaoAtual
                         };

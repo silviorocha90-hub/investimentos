@@ -276,9 +276,15 @@ export function OpcoesView({
     useMemo(
       () =>
         investidorAtivo === 'TOTAL'
-          ? carteiras.flatMap((item) => item.dashboard.opcoes ?? [])
-          : carteira?.opcoes ?? [],
-      [carteira?.opcoes, carteiras, modoAdministracao, investidorAtivo],
+          ? carteiras.flatMap(item => (item.dashboard.opcoes ?? []).map(opcao => ({
+              ...opcao,
+              investidorId: opcao.investidorId || investidores.find(i => i.nome.trim().toLocaleLowerCase('pt-BR') === item.nome.trim().toLocaleLowerCase('pt-BR'))?.id,
+            })))
+          : (carteira?.opcoes ?? []).map(opcao => ({
+              ...opcao,
+              investidorId: opcao.investidorId || investidores.find(i => i.nome.trim().toLocaleLowerCase('pt-BR') === investidorAtivo.trim().toLocaleLowerCase('pt-BR'))?.id,
+            })),
+      [carteira?.opcoes, carteiras, investidores, investidorAtivo],
     )
 
   const opcoes =
@@ -492,14 +498,6 @@ export function OpcoesView({
         vencimentoSelecionado,
       ],
     )
-
-  const obterInvestidor =
-    () =>
-      investidores.find(
-        (item) =>
-          item.nome ===
-          selectedInvestor,
-      )
 
   const handleAdicionar =
     async (
@@ -721,6 +719,7 @@ export function OpcoesView({
 
               body:
                 JSON.stringify({
+                  investidorId: opcao.investidorId,
                   dataOperacao:
                     opcao.dataOperacao.slice(
                       0,
@@ -784,67 +783,17 @@ export function OpcoesView({
           )
         }
 
-        /*
-         * O PUT retorna 204 No Content. Portanto não há JSON
-         * para desserializar aqui. Atualizamos a opção localmente
-         * com os mesmos dados que acabaram de ser persistidos.
-         */
-        /*
-         * Campos exibidos na tabela, como Resultado Bruto,
-         * Resultado Líquido e IR, são calculados pelo backend.
-         * Portanto, após o PUT precisamos consultar novamente
-         * as opções do investidor em vez de apenas copiar os
-         * campos editados para o estado local.
-         */
-        const carteiraDaOpcao =
-          carteiras.find(
-            (item) =>
-              (
-                item.dashboard.opcoes ??
-                []
-              ).some(
-                (itemOpcao) =>
-                  itemOpcao.id ===
-                  opcao.id,
-              ),
-          )
-
-        const investidorDaOpcao =
-          investidores.find(
-            (item) =>
-              item.nome ===
-              carteiraDaOpcao?.nome,
-          ) ??
-          obterInvestidor()
-
-        if (!investidorDaOpcao) {
-          throw new Error(
-            'Não foi possível identificar o investidor desta opção.',
-          )
-        }
-
-        const responseAtualizada =
-          await fetch(
-            `${apiUrl}/api/opcoes/${investidorDaOpcao.id}?_=${Date.now()}`,
-            {
-              cache: 'no-store',
-            },
-          )
-
-        if (!responseAtualizada.ok) {
-          throw new Error(
-            await lerErroApi(
-              responseAtualizada,
-            ),
-          )
-        }
-
-        const opcoesAtualizadas =
-          await responseAtualizada.json() as OperacaoOpcao[]
-
-        setOpcoesLocais(
-          opcoesAtualizadas,
-        )
+        // Atualiza o filtro atual: ao transferir, a opção sai da origem e
+        // permanece no consolidado, vinculada ao novo investidor.
+        const investidoresVisiveis = investidorAtivo === 'TOTAL'
+          ? investidores
+          : investidores.filter(i => i.nome === investidorAtivo)
+        const listasAtualizadas = await Promise.all(investidoresVisiveis.map(async investidor => {
+          const resposta = await fetch(`${apiUrl}/api/opcoes/${investidor.id}?_=${Date.now()}`, { cache: 'no-store' })
+          if (!resposta.ok) throw new Error(await lerErroApi(resposta))
+          return await resposta.json() as OperacaoOpcao[]
+        }))
+        setOpcoesLocais(listasAtualizadas.flat())
 
         setOpcaoEmEdicao(null)
 
@@ -1218,6 +1167,7 @@ export function OpcoesView({
       opcaoEmEdicao ? (
         <OpcaoModal
           modo="editar"
+          investidores={investidores}
           opcao={
             opcaoEmEdicao
           }
