@@ -1,4 +1,4 @@
-﻿using Investimentos.Application.Interfaces;
+using Investimentos.Application.Interfaces;
 
 namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
 {
@@ -52,45 +52,37 @@ namespace Investimentos.Application.Opcoes.AtualizarOperacaoOpcao
                     .Trim()
                     .ToUpperInvariant();
 
-            if (situacaoAtual == "EXECUTADA")
-            {
-                if (novaSituacao != "ENCERRADA")
-                {
-                    throw new InvalidOperationException(
-                        "Uma opção executada somente pode ser alterada para ENCERRADA.");
-                }
+            var manterSituacao = novaSituacao == situacaoAtual;
+            var encerrarExecutada = situacaoAtual == "EXECUTADA" && novaSituacao == "ENCERRADA";
+            var situacaoEditavel = situacaoAtual is "ABERTA" or "EXECUTADA" or "ENCERRADA" or "EXPIRADA";
 
-                opcao.AtualizarResultadoInformado(
-                    command.ResultadoInformado);
-
-                opcao.AtualizarFinalizacao(
-                    "ENCERRADA",
-                    command.DataFinalizacao,
-                    command.PrecoRecompraUnitario,
-                    null);
-            }
-            else if (situacaoAtual == "ENCERRADA")
-            {
-                if (novaSituacao != "ENCERRADA")
-                {
-                    throw new InvalidOperationException(
-                        "O status de uma opção encerrada não pode mais ser alterado.");
-                }
-
-                opcao.AtualizarResultadoInformado(
-                    command.ResultadoInformado);
-
-                opcao.AtualizarFinalizacao(
-                    "ENCERRADA",
-                    command.DataFinalizacao,
-                    command.PrecoRecompraUnitario,
-                    null);
-            }
-            else
+            if (!situacaoEditavel || (!manterSituacao && !encerrarExecutada))
             {
                 throw new InvalidOperationException(
-                    "Somente opções EXECUTADAS ou ENCERRADAS podem ser editadas por esta operação.");
+                    "Mantenha a situação atual da opção. Uma opção executada também pode ser alterada para ENCERRADA.");
             }
+
+            // Somente quantidade e prêmio são editáveis nos dados da operação.
+            // Preserva inclusive as taxas históricas: o endpoint não as recebe.
+            opcao.AtualizarDados(
+                opcao.DataOperacao,
+                opcao.Vencimento,
+                opcao.Strike,
+                opcao.Contratos,
+                command.Quantidade,
+                command.PremioUnitario,
+                opcao.Taxas);
+
+            if (novaSituacao == "ENCERRADA")
+            {
+                opcao.AtualizarFinalizacao(
+                    "ENCERRADA",
+                    command.DataFinalizacao,
+                    command.PrecoRecompraUnitario,
+                    null);
+            }
+
+            opcao.AtualizarResultadoInformado(command.ResultadoInformado);
 
             await _repository.SalvarAlteracoesAsync(
                 cancellationToken);
