@@ -229,7 +229,7 @@ export function ProventoModal({
           .length > 0 &&
         (
           modoRateio && !provento
-            ? total > 0
+            ? total > 0 && dataCom.length > 0 && dataCom <= dataPagamento
             : investidorSelecionadoId.length > 0 &&
               quantidade > 0 &&
               valorUnitario >= 0 &&
@@ -239,6 +239,7 @@ export function ProventoModal({
         ticker,
         tipo,
         dataPagamento,
+        dataCom,
         quantidade,
         valorUnitario,
         recebido,
@@ -467,6 +468,8 @@ export function ProventoModal({
 
             <input
               type="date"
+              required={modoRateio && !provento}
+              max={dataPagamento || undefined}
               value={
                 dataCom
               }
@@ -672,7 +675,7 @@ export function ProventoModal({
                 Distribuição
               </span>
               <strong>
-                Automática pela posição na Data-Com
+                Automática pela posição histórica na Data-Com, mesmo após a venda do ativo
               </strong>
             </div>
           </div>
