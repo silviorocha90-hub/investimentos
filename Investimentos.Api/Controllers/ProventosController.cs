@@ -80,8 +80,13 @@ namespace Investimentos.Api.Controllers
                 if (ativo is null)
                     return NotFound(new { mensagem = "Ativo não encontrado." });
 
-                var dataBase =
-                    (request.DataCom ?? request.DataPagamento).Date;
+                if (!request.DataCom.HasValue)
+                    return BadRequest(new { mensagem = "Informe a Data-Com para distribuir o provento pela posição histórica." });
+
+                var dataBase = request.DataCom.Value.Date;
+
+                if (dataBase > request.DataPagamento.Date)
+                    return BadRequest(new { mensagem = "A Data-Com não pode ser posterior à data de pagamento." });
 
                 var operacoes =
                     await _context.Operacoes
